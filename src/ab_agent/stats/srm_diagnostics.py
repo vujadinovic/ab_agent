@@ -1,6 +1,5 @@
-import math
 import numpy as np
-from ab_agent.stats.normal_dist import standard_normal_cdf
+from ab_agent.stats.chi_square_dist import chi_square_survival
 
 def chi_square_statistic(observed_counts, expected_counts):
     np_observed_counts = np.asarray(observed_counts, dtype = float)
@@ -18,7 +17,8 @@ def sample_ratio_mismatch_check(observed_counts, expected_ratios, alpha):
     expected_counts = total_count * expected_ratios_np
 
     chi_square = chi_square_statistic(observed_counts, expected_counts)
-    p = math.erfc(math.sqrt(chi_square) / math.sqrt(2.0))
+    degrees_of_freedom = len(observed_counts_np) - 1
+    p = chi_square_survival(chi_square, degrees_of_freedom)
     srm_detected = p < alpha
 
     return {'chi_square': chi_square, 'p_value': p, 'srm_detected': srm_detected}    
