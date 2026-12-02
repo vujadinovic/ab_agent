@@ -23,4 +23,4 @@ def sample_ratio_mismatch_check(observed_counts, expected_ratios, alpha):
     p = math.erfc(math.sqrt(chi_square) / math.sqrt(2.0))
     srm_detected = p < alpha
 
-    return {'chi_square': chi_square,'degrees_of_freedom': degrees_of_freedom, 'p_value': p, 'srm_detected': srm_detected}    
+    return {'chi_square': chi_square,'degrees_of_freedom': 1, 'p_value': p, 'srm_detected': srm_detected}    
