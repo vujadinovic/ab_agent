@@ -2,6 +2,7 @@
 import math
 import numpy as np
 from ab_agent.stats.normal_dist import standard_normal_cdf
+from ab_agent.stats.result import CommonResultScheme, validate_alpha
 from ab_agent.stats.two_prop_hyp_test import confidence_interval_from_se, two_sided_p_value
 
 def incomplete_beta_continued_fraction(a, b, x):
@@ -175,7 +176,8 @@ def welch_degrees_of_freedom(values_a, values_b):
 	return (v_a + v_b)**2 / (v_a**2 / (n_a - 1) + v_b**2 / (n_b - 1))
 
 
-def welch_t_test(values_a, values_b, confidence_level = 0.95):
+def welch_t_test(values_a, values_b, *, metric, alpha=0.05):
+	validate_alpha(alpha)
 	values_a_np = np.asarray(values_a, dtype=float)
 	values_b_np = np.asarray(values_b, dtype=float)
 
@@ -195,15 +197,20 @@ def welch_t_test(values_a, values_b, confidence_level = 0.95):
 		df = welch_degrees_of_freedom(values_a_np, values_b_np)
 		p_value = student_t_two_sided_p_value(t, df)
 
-	margin = student_t_critical_value(confidence_level, df) * SE
+	margin = student_t_critical_value(1.0 - alpha, df) * SE
 	ci_lower, ci_upper = effect - margin, effect + margin
 
-	return {
-		'effect': effect,
-		'se': float(SE),
-		't': float(t),
-		'df': float(df),
-		'p_value': float(p_value),
-		'ci_lower': float(ci_lower),
-		'ci_upper': float(ci_upper),
-	}
+	return CommonResultScheme(
+		metric=metric,
+		method="welch_t",
+		effect=effect,
+		se=float(SE),
+		statistic=float(t),
+		p_value=float(p_value),
+		ci_lower=float(ci_lower),
+		ci_upper=float(ci_upper),
+		alpha=alpha,
+		n_a=len(values_a_np),
+		n_b=len(values_b_np),
+		df=float(df),
+	)

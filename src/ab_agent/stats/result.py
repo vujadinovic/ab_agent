@@ -3,6 +3,11 @@ from dataclasses import asdict, dataclass
 
 ALTERNATIVES = ("two-sided",)
 
+
+def validate_alpha(alpha):
+    if not 0.0 < alpha < 1.0:
+        raise ValueError(f"alpha must be in (0, 1), got {alpha}.")
+
 @dataclass(frozen=True)
 class CommonResultScheme:
     metric: str
@@ -22,8 +27,7 @@ class CommonResultScheme:
     def __post_init__(self):
         if not 0.0 <= self.p_value <= 1.0:
             raise ValueError(f"p_value must be in [0, 1], got {self.p_value}.")
-        if not 0.0 < self.alpha < 1.0:
-            raise ValueError(f"alpha must be in (0, 1), got {self.alpha}.")
+        validate_alpha(self.alpha)
         if math.isnan(self.statistic):
             raise ValueError("statistic must not be nan.")
         if not self.ci_lower <= self.ci_upper:
