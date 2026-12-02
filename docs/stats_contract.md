@@ -44,7 +44,9 @@ Tip određuje koji test agent poziva.
 - Pravac metrike: `positive` (veće je bolje) ili `negative` (manje je bolje).
 - Koja metrika je primarna, a koje su guardrail.
 - Ako agent nije siguran, pita korisnika. Agent ne pogađa.
-- Pravac ide u `ship_decision`.
+- Pravac ide u `ship_decision`:
+  `ship_decision(primary, [(guardrail, "negative")], primary_direction="positive")`.
+- Za guardrail, `"negative"` znači da je pad vrednosti šteta.
 
 ## 6. Redosled koraka kod agenta
 

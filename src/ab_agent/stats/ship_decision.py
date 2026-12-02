@@ -2,6 +2,8 @@ import math
 from collections.abc import Mapping
 from numbers import Real
 
+from ab_agent.stats.result import CommonResultScheme
+
 DEFAULT_ALPHA = 0.05
 HARM_DIRECTIONS = ('negative', 'positive')
 
@@ -14,6 +16,21 @@ def _require_number(value, name):
     if not math.isfinite(value):
         raise ValueError(f"{name} must be finite, got {value}.")
     return value
+
+
+def _as_mapping(result):
+    if isinstance(result, CommonResultScheme):
+        return result.to_dict()
+    return result
+
+
+def _guardrail_as_mapping(guardrail):
+    if isinstance(guardrail, tuple) and len(guardrail) == 2:
+        result, harm_direction = guardrail
+        result = _as_mapping(result)
+        if isinstance(result, Mapping):
+            return {**result, 'harm_direction': harm_direction}
+    return _as_mapping(guardrail)
 
 
 def _validate_result(result, name, require_harm_direction):
@@ -51,7 +68,9 @@ def _validate_result(result, name, require_harm_direction):
 
 
 def validate_ship_decision_inputs(primary_result, guardrail_results):
-    primary = _validate_result(primary_result, 'primary_result', require_harm_direction=False)
+    primary = _validate_result(
+        _as_mapping(primary_result), 'primary_result', require_harm_direction=False
+    )
 
     if guardrail_results is None:
         guardrail_results = []
@@ -61,13 +80,19 @@ def validate_ship_decision_inputs(primary_result, guardrail_results):
         )
 
     guardrails = [
-        _validate_result(g, f"guardrail_results[{i}]", require_harm_direction=True)
+        _validate_result(
+            _guardrail_as_mapping(g), f"guardrail_results[{i}]", require_harm_direction=True
+        )
         for i, g in enumerate(guardrail_results)
     ]
     return primary, guardrails
 
 
-def ship_decision(primary_result, guardrail_results):
+def ship_decision(primary_result, guardrail_results, primary_direction='positive'):
+    if primary_direction not in HARM_DIRECTIONS:
+        raise ValueError(
+            f"primary_direction must be one of {HARM_DIRECTIONS}, got {primary_direction!r}."
+        )
     primary_result, guardrail_results = validate_ship_decision_inputs(
         primary_result, guardrail_results
     )
@@ -80,9 +105,14 @@ def ship_decision(primary_result, guardrail_results):
         result['reason'] = "primary metric not significant"
         return result
 
-    if primary_result['effect'] <= 0:
+    improved = (
+        primary_result['effect'] > 0
+        if primary_direction == 'positive'
+        else primary_result['effect'] < 0
+    )
+    if not improved:
         result['ship'] = False
-        result['reason'] = "primary metric effect not positive"
+        result['reason'] = f"primary metric effect not {primary_direction}"
         return result
 
     for i, guardrail in enumerate(guardrail_results):
