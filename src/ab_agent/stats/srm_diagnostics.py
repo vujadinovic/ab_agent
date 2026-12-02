@@ -1,6 +1,7 @@
 
 import numpy as np
 from scipy import stats
+import math
 
 
 def chi_square_statistic(observed_counts, expected_counts):
