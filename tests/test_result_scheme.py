@@ -5,6 +5,8 @@ import numpy as np
 import pytest
 
 from ab_agent.stats.result import CommonResultScheme
+from ab_agent.stats.two_prop_hyp_test import two_prop_z_test
+from ab_agent.stats.welch_test import welch_t_test
 
 
 def _valid(**overrides):
@@ -94,3 +96,35 @@ def test_to_dict_survives_json_round_trip_with_inf():
     back = json.loads(json.dumps(r.to_dict()))
     assert back["statistic"] == math.inf
     assert back == r.to_dict()
+
+
+def test_welch_t_test_returns_scheme():
+    r = welch_t_test([1.0, 2.0, 3.0], [2.0, 4.0, 6.0, 8.0], metric="revenue", alpha=0.05)
+    assert isinstance(r, CommonResultScheme)
+    assert (r.metric, r.method, r.n_a, r.n_b) == ("revenue", "welch_t", 3, 4)
+    assert r.df is not None
+
+
+def test_welch_t_test_zero_variance_returns_scheme():
+    r = welch_t_test([1.0, 1.0], [2.0, 2.0], metric="m")
+    assert r.statistic == math.inf
+    assert r.p_value == 0.0
+
+
+def test_two_prop_z_test_returns_scheme():
+    r = two_prop_z_test(100, 1000, 120, 1000, metric="conversion", alpha=0.05)
+    assert isinstance(r, CommonResultScheme)
+    assert (r.metric, r.method, r.n_a, r.n_b, r.df) == ("conversion", "two_prop_z", 1000, 1000, None)
+
+
+@pytest.mark.parametrize("alpha", [0.0, 1.0, 1.5, -0.1, math.nan])
+def test_tests_reject_invalid_alpha(alpha):
+    with pytest.raises(ValueError):
+        welch_t_test([1.0, 2.0, 3.0], [2.0, 3.0, 4.0], metric="m", alpha=alpha)
+    with pytest.raises(ValueError):
+        two_prop_z_test(10, 100, 12, 100, metric="m", alpha=alpha)
+
+
+def test_metric_is_required():
+    with pytest.raises(TypeError):
+        welch_t_test([1.0, 2.0, 3.0], [2.0, 3.0, 4.0])

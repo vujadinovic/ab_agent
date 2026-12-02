@@ -38,7 +38,7 @@ def proportion_rejection_rate(rate_a, rate_b, n, alpha, seed):
     successes_a = rng.binomial(n, rate_a, N_EXPERIMENTS)
     successes_b = rng.binomial(n, rate_b, N_EXPERIMENTS)
     rejections = sum(
-        two_prop_z_test(int(sa), n, int(sb), n, 1 - alpha)["p_value"] < alpha
+        two_prop_z_test(int(sa), n, int(sb), n, metric="m", alpha=alpha).p_value < alpha
         for sa, sb in zip(successes_a, successes_b)
     )
     return rejections / N_EXPERIMENTS

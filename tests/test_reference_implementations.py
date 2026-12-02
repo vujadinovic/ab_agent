@@ -71,15 +71,15 @@ def _welch_samples():
 
 @pytest.mark.parametrize("a, b", _welch_samples())
 def test_welch_t_test_matches_scipy(a, b):
-    ours = welch_t_test(a, b, confidence_level=0.95)
+    ours = welch_t_test(a, b, metric="m", alpha=0.05)
     # welch_t_test reports mean(b) - mean(a), so pass b first to scipy.
     ref = stats.ttest_ind(b, a, equal_var=False)
-    assert ours["t"] == pytest.approx(ref.statistic, rel=1e-12)
-    assert ours["df"] == pytest.approx(ref.df, rel=1e-12)
-    assert ours["p_value"] == pytest.approx(ref.pvalue, rel=1e-9, abs=1e-15)
+    assert ours.statistic == pytest.approx(ref.statistic, rel=1e-12)
+    assert ours.df == pytest.approx(ref.df, rel=1e-12)
+    assert ours.p_value == pytest.approx(ref.pvalue, rel=1e-9, abs=1e-15)
     ci = ref.confidence_interval(0.95)
-    assert ours["ci_lower"] == pytest.approx(ci.low, rel=1e-9)
-    assert ours["ci_upper"] == pytest.approx(ci.high, rel=1e-9)
+    assert ours.ci_lower == pytest.approx(ci.low, rel=1e-9)
+    assert ours.ci_upper == pytest.approx(ci.high, rel=1e-9)
 
 
 # ---------------------------------------------------------------- two-proportion z-test
@@ -97,10 +97,10 @@ def test_welch_t_test_matches_scipy(a, b):
     ],
 )
 def test_two_prop_z_test_matches_statsmodels(successes_a, total_a, successes_b, total_b):
-    ours = two_prop_z_test(successes_a, total_a, successes_b, total_b, 0.95)
+    ours = two_prop_z_test(successes_a, total_a, successes_b, total_b, metric="m", alpha=0.05)
     z, p = proportions_ztest([successes_b, successes_a], [total_b, total_a])
-    assert ours["z"] == pytest.approx(z, rel=1e-12, abs=1e-15)
-    assert ours["p_value"] == pytest.approx(p, rel=1e-9)
+    assert ours.statistic == pytest.approx(z, rel=1e-12, abs=1e-15)
+    assert ours.p_value == pytest.approx(p, rel=1e-9)
 
 
 # ---------------------------------------------------------------- power vs statsmodels
