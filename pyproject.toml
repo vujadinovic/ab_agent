@@ -11,12 +11,13 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "anthropic>=2.17.0",
     "numpy>=2.1",
     "pandas>=3.1.1",
 ]
 
 [project.scripts]
-ab-agent = "ab_agent:main"
+ab-agent = "ab_agent.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]

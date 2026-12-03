@@ -7,7 +7,7 @@ import anthropic
 
 from ab_agent.agent.loop import ABTestAgent, AgentError
 from ab_agent.agent.session import ExperimentSession
-from ab_agent.loading import load_csv
+from ab_agent.agent.loading import load_csv
 
 
 def ask_user_in_terminal(question, options=None):
