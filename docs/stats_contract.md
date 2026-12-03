@@ -52,7 +52,7 @@ Tip određuje koji test agent poziva.
 2. Agent iz pitanja određuje pravac i primarnu metriku, ili pita korisnika.
 3. SRM provera. Ako SRM postoji, agent staje.
 4. Test za svaku metriku.
-5. Korekcija za više metrika.
+5. Korekcija za više metrika: samo za sekundarne metrike (sve osim primarne i guardrail metrika), ako ih ima 2 ili više. Podrazumevano Benjamini-Hochberg. Primarna i guardrail metrike se ne koriguju.
 6. Provera power-a ako rezultat nije značajan.
 7. `ship_decision`.
 

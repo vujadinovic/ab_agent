@@ -11,6 +11,10 @@ import pandas as pd
 
 from ab_agent.agent import config
 from ab_agent.agent.session import ExperimentSession, MetricDirection
+from ab_agent.stats.multiple_testing_corrections import (
+    benjamini_hochberg_correction,
+    bonferroni_correction,
+)
 from ab_agent.stats.power_and_sample_size import (
     two_proportion_required_sample_size_per_variant,
     two_proportion_statistical_power,
@@ -258,6 +262,59 @@ def power_analysis(session, metric, minimum_detectable_effect, power=config.DEFA
         "enough_data": n_now >= required,
     }
 
+
+_CORRECTIONS = {
+    "benjamini_hochberg": benjamini_hochberg_correction,
+    "bonferroni": bonferroni_correction,
+}
+
+
+def adjust_for_multiple_metrics(session, metrics, method="benjamini_hochberg", alpha=config.DEFAULT_ALPHA):
+    """Correct for testing several secondary metrics at once.
+
+    With 20 metrics and alpha 0.05, about one of them looks significant by pure
+    chance. The primary metric and guardrails are not corrected here: the primary
+    was chosen before looking at the data, and correcting guardrails would make
+    it harder to notice harm.
+    """
+    metrics = list(metrics or [])
+    if len(metrics) < 2:
+        raise AnalysisError("A correction needs at least 2 metrics. With one metric, use its run_ab_test result.")
+    if len(set(metrics)) != len(metrics):
+        raise AnalysisError("Each metric may appear only once in the list.")
+    if method not in _CORRECTIONS:
+        raise AnalysisError(f"method must be one of: {', '.join(_CORRECTIONS)}.")
+    if not 0 < alpha < 1:
+        raise AnalysisError("alpha must be between 0 and 1, e.g. 0.05.")
+    missing = [m for m in metrics if m not in session.results]
+    if missing:
+        raise AnalysisError(f"Call run_ab_test first for: {', '.join(missing)}.")
+
+    p_values = [session.results[m]["p_value"] for m in metrics]
+    significant = _CORRECTIONS[method](p_values, alpha)
+
+    rows = []
+    for metric, p_value, is_significant in zip(metrics, p_values, significant):
+        row = {
+            "metric": metric,
+            "p_value": p_value,
+            "significant_before_correction": bool(p_value < alpha),
+            "significant_after_correction": bool(is_significant),
+        }
+        direction = session.directions.get(metric)
+        if direction is not None:
+            row["outcome_after_correction"] = _outcome(
+                {**session.results[metric], "significant": bool(is_significant)}, direction
+            )
+        rows.append(row)
+
+    return {
+        "method": method,
+        "alpha": alpha,
+        "number_of_metrics": len(metrics),
+        "metrics": rows,
+        "note": "Use significant_after_correction when you report these metrics.",
+    }
 
 _GUARDRAIL_REASON = re.compile(r"guardrail (\d+) harmed")
 _READABLE_REASONS = {
