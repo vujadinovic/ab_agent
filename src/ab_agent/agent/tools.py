@@ -113,6 +113,35 @@ TOOLS = [
             "required": ["metric", "minimum_detectable_effect"],
         },
     },
+
+        {
+        "name": "adjust_for_multiple_metrics",
+        "description": (
+            "Correct for testing several secondary metrics: metrics that are neither the primary metric "
+            "nor a guardrail. Without it, about 1 in 20 unchanged metrics looks significant at alpha 0.05 "
+            "by pure chance. Call it whenever you tested 2 or more secondary metrics, after run_ab_test "
+            "for each of them. Do not include the primary metric or guardrails. Report "
+            "significant_after_correction for these metrics."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "metrics": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "The secondary metrics, at least 2.",
+                },
+                "method": {
+                    "type": "string",
+                    "enum": ["benjamini_hochberg", "bonferroni"],
+                    "description": "Default benjamini_hochberg. Use bonferroni only if the user asks for it.",
+                },
+                "alpha": {"type": "number", "description": "Significance level. Default 0.05."},
+            },
+            "required": ["metrics"],
+        },
+    },
+
     {
         "name": "make_ship_decision",
         "description": (
@@ -162,6 +191,8 @@ _HANDLERS = {
         s, i["metric"], i.get("metric_type", "auto"), i.get("alpha", config.DEFAULT_ALPHA)),
     "power_analysis": lambda s, ask, i: analysis.power_analysis(
         s, i["metric"], i["minimum_detectable_effect"], i.get("power", config.DEFAULT_POWER)),
+    "adjust_for_multiple_metrics": lambda s, ask, i: analysis.adjust_for_multiple_metrics(
+        s, i["metrics"], i.get("method", "benjamini_hochberg"), i.get("alpha", config.DEFAULT_ALPHA)),
     "make_ship_decision": lambda s, ask, i: analysis.make_ship_decision(
         s, i["primary_metric"], i.get("guardrail_metrics")),
     "ask_user": lambda s, ask, i: {"answer": ask(i["question"], i.get("options"))},
