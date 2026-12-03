@@ -1,7 +1,7 @@
 """A compact description of the CSV: what Claude sees instead of the raw rows."""
 import pandas as pd
 
-from ab_agent.loading import MAX_DISTINCT_VALUES
+from ab_agent.agent.loading import MAX_DISTINCT_VALUES
 
 
 def profile_column(series: pd.Series) -> dict:
